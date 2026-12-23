@@ -1,0 +1,16 @@
+name: scratch-ci
+on:
+  push:
+    branches: [ci-scratch, 'verify-*']
+jobs:
+  cpu-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run --locked --with torch --with numpy --with safetensors --with pytest-asyncio --index https://download.pytorch.org/whl/cpu python -m pytest tests -q --tb=line
+      - run: uv run --locked --with torch --with numpy --with safetensors --with pytest-asyncio --index https://download.pytorch.org/whl/cpu python -m pytest engine/workflows/tests engine/skills -q --tb=short -c engine/pytest.ini
