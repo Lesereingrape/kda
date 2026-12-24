@@ -390,13 +390,14 @@ def test_the_state_write_replaces_the_file_in_one_step(tmp_path, monkeypatch):
     ledger = _write_ledger(tmp_path, [_row("2026-08-28T02:30:00Z", "s1", True, 0.5)])
     state_path = tmp_path / "wandb-sync-state.json"
     state_path.write_text('{"keep_me": 7}\n')
+    monkeypatch.setattr(wandb_sync, "_log_cell", lambda *_, **__: None)
 
     def interrupted(src, dst):
         Path(src).unlink()
         raise OSError("killed between the write and the rename")
 
     monkeypatch.setattr(wandb_sync.os, "replace", interrupted)
-    with pytest.raises(OSError):
+    with pytest.raises(OSError, match="killed between"):
         wandb_sync.main(
             ["--ledger", str(ledger), "--cells-root", str(tmp_path), "--once"]
         )
